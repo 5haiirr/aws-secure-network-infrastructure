@@ -1,0 +1,42 @@
+digraph KH {
+  graph [rankdir=TB, bgcolor="#ffffff", pad="0.24", nodesep="0.5", ranksep="0.8", fontname="DejaVu Sans", splines=polyline, labelloc=t, label="KH Network Infrastructure  |  AWS Europe (Stockholm)", fontsize=22];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, margin="0.18,0.13", color="#a0a8b7", fillcolor="#f5f7fa", fontcolor="#17243a"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#52637b", fontcolor="#34445b", arrowsize=.75, penwidth=1.6];
+  internet [label="Internet\nWeb browser / external HTTPS", fillcolor="#edf1f6"];
+  admin [label="Authorized administrator\nAWS Console"];
+  s3 [label="Amazon S3\nSample report (read-only role)", fillcolor="#e7f5e9", color="#64a76b"];
+  subgraph cluster_main {
+    label="KH-Project-vpc\n10.20.0.0/16  •  2 Availability Zones"; fontsize=14; labelloc=b; labeljust=l; color="#657795"; style="rounded,filled"; fillcolor="#f3f6fa"; penwidth=1.5; margin=22;
+    igw [label="Internet Gateway",fillcolor="#e9e5f8",color="#856ac0"];
+    nat [label="Regional NAT Gateway\nOutbound Internet",fillcolor="#e9e5f8",color="#856ac0"];
+    endpoint [label="EC2 Instance Connect\nEndpoint",fillcolor="#e9e5f8",color="#856ac0"];
+    s3ep [label="S3 Gateway Endpoint",fillcolor="#e7f5e9",color="#64a76b"];
+    subgraph cluster_public {
+      label="Public tier  |  2 subnets (1a / 1b)"; fontsize=12; style="rounded,filled"; color="#8cad8c"; fillcolor="#f1f9ef"; margin=15;
+      web [label="Public web EC2\n10.20.1.251 • KH-Web-SG\nPublic tier: 2 subnets",fillcolor="#fff1db",color="#d78b30"];
+    }
+    subgraph cluster_private {
+      label="Private tier  |  2 subnets (1a / 1b)"; fontsize=12; style="rounded,filled"; color="#82a4d0"; fillcolor="#eaf1fc"; margin=15;
+      app [label="Private application EC2\n10.20.4.66  •  No public IP\nApache HTTP / IAM role\nPrivate tier: 2 subnets",fillcolor="#fff1db",color="#d78b30"];
+    }
+    {rank=same; igw; nat; endpoint;}
+    {rank=same; web; app;}
+    web -> app [label="HTTP :80\nlocal route",color="#4177a1",constraint=false];
+    app -> nat [label="Default IPv4 route",color="#856ac0"];
+    nat -> igw [color="#856ac0",constraint=false];
+    igw -> web [label="HTTP :80",color="#4177a1"];
+    endpoint -> app [label="Private SSH :22",color="#856ac0"];
+    app -> s3ep [label="S3 prefix list",color="#53965e"];
+  }
+  subgraph cluster_analytics {
+    label="KH-Analytics-vpc  |  10.30.1.0/24"; fontsize=14; labelloc=b; labeljust=l; style="rounded,filled"; fillcolor="#f3f6fa"; color="#657795"; margin=17;
+    analytics [label="Analytics EC2\n10.30.1.133",fillcolor="#fff1db",color="#d78b30"];
+  }
+  peering [label="VPC Peering\nPrivate routing",fillcolor="#e9e5f8",color="#856ac0"];
+  internet -> igw [label="Web request",color="#4177a1"];
+  igw -> internet [label="HTTPS egress",color="#856ac0",constraint=false];
+  admin -> endpoint [label="IAM-authorized tunnel",color="#856ac0"];
+  app -> peering [label="10.30.1.0/24",dir=both,color="#856ac0"];
+  peering -> analytics [label="Return route to 10.20.0.0/16",dir=both,color="#856ac0"];
+  s3ep -> s3 [label="S3 API",color="#53965e"];
+}

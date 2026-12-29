@@ -1,0 +1,9 @@
+# Never commit private SSH keys or local cloud credentials.
+*.pem
+*.key
+.env
+.env.*
+.aws/
+__pycache__/
+.DS_Store
+Thumbs.db
